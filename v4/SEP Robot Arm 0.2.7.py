@@ -10,6 +10,8 @@ from pygame.locals import *
 from OpenGL.GL import *
 from OpenGL.GLU import *
 
+IMAGE_DIR = Path(__file__).resolve().parent.parent / "images"
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from control import (  # noqa: E402
@@ -490,14 +492,21 @@ def resize_display(width, height):
 def split_position():
     return int(display_x * split_ratio)
 
+def resolve_image_path(path):
+    image_path = Path(path)
+    if not image_path.is_absolute():
+        image_path = IMAGE_DIR / image_path
+    return image_path
+
 def load_image(path):
+    image_path = resolve_image_path(path)
     try:
-        texture_surface = pygame.image.load(path)
+        texture_surface = pygame.image.load(str(image_path))
     except FileNotFoundError:
         texture_surface = pygame.Surface((1, 1))
         texture_surface.fill((180, 180, 180))
 
-    if path.lower().endswith(".png"):
+    if image_path.suffix.lower() == ".png":
         texture_data = pygame.image.tostring(texture_surface, "RGBA", True)
         fmt = GL_RGBA
     else:
@@ -518,13 +527,14 @@ def load_image(path):
     return tex_id
 
 def load_image_skybox(path):
+    image_path = resolve_image_path(path)
     try:
-        texture_surface = pygame.image.load(path)
+        texture_surface = pygame.image.load(str(image_path))
     except FileNotFoundError:
         texture_surface = pygame.Surface((1, 1))
         texture_surface.fill((110, 160, 210))
 
-    if path.lower().endswith(".png"):
+    if image_path.suffix.lower() == ".png":
         texture_data = pygame.image.tostring(texture_surface, "RGBA", True)
         fmt = GL_RGBA
     else:
