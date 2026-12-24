@@ -1,4 +1,5 @@
 #coded by cole
+#hours spent: 3
 
 #---------------------------------------------------------------
 #GAMEPLAN
@@ -20,6 +21,12 @@ def dezero(value):
         return 1e-10
     return value
 
+def degrees_to_radians(degrees):
+  return degrees * (math.pi / 180)
+
+def radian_to_degree(radian):
+  return radian * (180 / math.pi)
+
 class forearm:
     def __init__(self, da3):
         self.roll = 0
@@ -29,6 +36,8 @@ class forearm:
         self.y = 0
         self.z = 0
         self.da3 = da3
+        self.elevation_radian = 0
+        self.azimuth_radian = 0
     #why do i have roll in here? no clue, prolly just for completions sake
 
     def update_position(self, x, y, z):
@@ -36,30 +45,38 @@ class forearm:
         self.y = dezero(y)
         self.z = dezero(z)
 
+#keepin roll regualar cause only efrects end effector 
     def update_orientation(self, roll, elevation, azimuth):
         self.roll = roll
         self.elevation = elevation
         self.azimuth = azimuth
+        self.elevation_radian = degrees_to_radians(elevation)
+        self.azimuth_radian = degrees_to_radians(azimuth)
 
     def fk_compute(self):
-        x = self.x + self.da3 * math.cos(self.elevation) * math.cos(self.azimuth)
-        y = self.y + self.da3 * math.cos(self.elevation) * math.sin(self.azimuth)
-        z = self.z + self.da3 * math.sin(self.elevation)
+        x = self.x + self.da3 * math.cos(self.elevation_radian) * math.cos(self.azimuth_radian)
+        y = self.y + self.da3 * math.cos(self.elevation_radian) * math.sin(self.azimuth_radian)
+        z = self.z + self.da3 * math.sin(self.elevation_radian)
         return x, y, z
-    def fk_compute(self):
+
+
+    def da3(self):
+        return self.da3
 #why isn't it one class, cause i aint there yet and wanted to save
+class arm:
     def __init__(self, da1, da2):
         self.da1 = da1
         self.da2 = da2
+
     def solvable(self):
         r = math.sqrt(self.x**2 + self.y**2 + self.z**2)
-        return r <= self.da1 + self.da2
+        return abs(self.da1 - self.da2) <= r <= self.da1 + self.da2
 
     def ik_direct_compute(self):
         r = math.sqrt(self.x**2 + self.y**2)
         ra = math.sqrt(r**2 + self.z**2)
-        theta1 = math.acos(self.x/r)
-        theta2 = math.asin(z/ra)
+        theta1 = math.atan2(self.y, self.x)
+        theta2 = math.atan2(self.z, r)
         theta5 = math.acos(max(-1, min(1, (ra**2 - self.da1**2 - self.da2**2) / (2 * self.da1 * self.da2))))
         theta3 = math.atan2(self.da2 * math.sin(theta5), self.da1 + self.da2 * math.cos(theta5))
         #theta4 = theta2 - theta3
@@ -93,22 +110,26 @@ class forearm:
         return self.z
 
 def take_input():
-    global x, y, z
+    global x, y, z, azimuth, elevation, roll
     x = float(input("Enter value for x: "))
     y = float(input("Enter value for y: "))
     z = float(input("Enter value for z: "))
-
-def radian_to_degree(radian):
-    return math.degrees(radian)
+    azimuth = float(input("Enter value for azimuth: "))
+    elevation = float(input("Enter value for elevation: "))
 
 
 def main():
     while True:
         take_input()
         arm1 = arm(1, 1)
-        arm1.update(x, y, z)
+        forearm1 = forearm(1)
+        forearm1.update_position(x, y, z)
+        forearm1.update_orientation(roll, elevation, azimuth)
+        mx, my, mz = forearm1.fk_compute()
+        arm1.update(mx, my, mz)
         if arm1.solvable():
             base_angle, base_elevation, elbow_elevation, end_effector_angle = arm1.ik_direct_compute()
+
             print("base_angle:", round(radian_to_degree(base_angle)))
             print("base_elevation:", round(radian_to_degree(base_elevation)))
             print("elbow_elevation:", round(radian_to_degree(elbow_elevation)))
